@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пожаловаться на читера — Minecraft</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔴%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#17191d; --slate:#22252b; --edge:#3a3e47; --text:#e9e6df; --mute:#9a9ca3;
+  --red:#ff3b30; --redglow:rgba(255,59,48,.45); --torch:#ffb52e; --ok:#3ddc84;
+  --px:'Press Start 2P','Courier New',monospace;
+  --body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--deep);color:var(--text);font-family:var(--body);line-height:1.6;
+  background-image:linear-gradient(var(--slate) 1px,transparent 1px),linear-gradient(90deg,var(--slate) 1px,transparent 1px);
+  background-size:32px 32px;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+
+/* Hero */
+header{padding:56px 0 28px;text-align:left}
+h1{font-family:var(--px);font-size:clamp(20px,5.2vw,34px);line-height:1.5;margin:0 0 18px;letter-spacing:.5px}
+h1 span{color:var(--red);text-shadow:0 0 18px var(--redglow)}
+.lead{max-width:56ch;color:var(--mute);font-size:1.05rem;margin:0}
+
+/* Redstone wire: lights up on successful send */
+.wire{height:10px;margin:34px 0 0;background:#3b1210;border:2px solid #000;position:relative;overflow:hidden;
+  box-shadow:inset 0 0 0 2px #5a1a16}
+.wire::after{content:"";position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--red),#ff8a5c);
+  box-shadow:0 0 18px var(--red);transition:width 1.1s cubic-bezier(.6,.1,.2,1)}
+.wire.on::after{width:100%}
+
+/* Steps */
+.steps{display:grid;gap:12px;margin:28px 0 8px;padding:0;list-style:none}
+@media(min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
+.steps li{background:var(--slate);border:2px solid var(--edge);padding:14px 16px;font-size:.93rem;color:var(--mute);
+  box-shadow:4px 4px 0 #0c0d0f}
+.steps b{display:block;color:var(--text);margin-bottom:4px}
+
+/* Form */
+form{background:var(--slate);border:2px solid var(--edge);padding:24px 20px;margin:26px 0 56px;
+  box-shadow:6px 6px 0 #0c0d0f}
+.row{margin-bottom:18px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.hint{font-weight:400;color:var(--mute);font-size:.86rem}
+input,select,textarea{width:100%;background:var(--deep);color:var(--text);border:2px solid var(--edge);
+  padding:12px 14px;font:inherit;border-radius:0}
+textarea{resize:vertical;min-height:110px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--torch);box-shadow:0 0 0 3px rgba(255,181,46,.25)}
+.two{display:grid;gap:18px}
+@media(min-width:640px){.two{grid-template-columns:1fr 1fr}}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
+button{font-family:var(--px);font-size:13px;line-height:1.4;background:var(--red);color:#fff;border:2px solid #000;
+  padding:16px 22px;width:100%;cursor:pointer;box-shadow:0 5px 0 #8f1b14;transition:transform .08s,box-shadow .08s}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #8f1b14}
+button:focus-visible{outline:3px solid var(--torch);outline-offset:3px}
+button:disabled{opacity:.6;cursor:wait}
+#msg{margin-top:16px;padding:12px 14px;border:2px solid var(--edge);display:none}
+#msg.ok{display:block;border-color:var(--ok);color:var(--ok)}
+#msg.err{display:block;border-color:var(--red);color:#ff8a82}
+footer{padding:0 0 40px;color:var(--mute);font-size:.85rem}
+@media(prefers-reduced-motion:reduce){.wire::after{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Видел читера?<br><span>Скажи админу.</span></h1>
+    <p class="lead">Напиши ник нарушителя, прикрепи ссылку на видео и коротко опиши, что произошло. Заявка сразу уйдёт админу на проверку.</p>
+    <div class="wire" id="wire" aria-hidden="true"></div>
+  </header>
+
+  <ul class="steps">
+    <li><b>Ник и доказательства</b>Ник нарушителя и ссылка на видео.</li>
+    <li><b>Что случилось</b>Пара предложений: где, когда, что делал.</li>
+    <li><b>Админ проверяет</b>Если нужно, он напишет тебе в ответ.</li>
+  </ul>
+
+  <form id="f" novalidate>
+    <!-- Web3Forms: служебные поля -->
+    <input type="hidden" name="access_key" value="e87eb312-4857-4455-9b30-f6d0fb6898c0">
+    <input type="hidden" name="subject" value="Новая жалоба на читера (Minecraft)">
+    <input type="hidden" name="from_name" value="Сайт жалоб">
+    <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+
+    <div class="two">
+      <div class="row">
+        <label for="cheater">Ник нарушителя</label>
+        <input id="cheater" name="Ник нарушителя" required maxlength="40" placeholder="например, Steve_228" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="kind">Что нарушил</label>
+        <select id="kind" name="Тип нарушения" required>
+          <option value="" disabled selected>Выбери из списка</option>
+          <option>Читы (X-Ray, KillAura, Fly…)</option>
+          <option>Баг или дюп</option>
+          <option>Гриферство</option>
+          <option>Оскорбления в чате</option>
+          <option>Другое</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="video">Ссылка на видео <span class="hint">(YouTube, Medal, Streamable, Google Drive. Можно несколько, каждая с новой строки)</span></label>
+      <textarea id="video" name="Видео" rows="2" placeholder="https://..."></textarea>
+    </div>
+
+    <div class="row">
+      <label for="text">Что произошло</label>
+      <textarea id="text" name="Описание" required maxlength="2000" placeholder="Где, когда и как ты это заметил"></textarea>
+    </div>
+
+    <div class="two">
+      <div class="row">
+        <label for="me">Твой ник <span class="hint">(необязательно)</span></label>
+        <input id="me" name="Ник отправителя" maxlength="40" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="contact">Как с тобой связаться <span class="hint">(Discord или Telegram)</span></label>
+        <input id="contact" name="Контакт" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+
+    <button type="submit" id="btn">Отправить жалобу</button>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </form>
+
+  <footer>Ложные жалобы не рассматриваются. Не отправляй чужие личные данные.</footer>
+</div>
+
+<script>
+const form = document.getElementById('f');
+const btn = document.getElementById('btn');
+const msg = document.getElementById('msg');
+const wire = document.getElementById('wire');
+const COOLDOWN = 60000; // защита от повторной отправки, мс
+
+function show(type, text){ msg.className = type; msg.textContent = text; }
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.className = '';
+
+  if (!form.cheater.value.trim() || !form.kind.value || !form.text.value.trim()){
+    return show('err', 'Заполни ник нарушителя, тип нарушения и описание.');
+  }
+  if (form.access_key.value.indexOf('ВСТАВЬ') === 0){
+    return show('err', 'Админ ещё не вставил ключ Web3Forms в index.html.');
+  }
+  try {
+    const last = Number(localStorage.getItem('lastReport') || 0);
+    if (Date.now() - last < COOLDOWN){
+      return show('err', 'Подожди минуту перед следующей жалобой.');
+    }
+  } catch (_) {}
+
+  btn.disabled = true;
+  btn.textContent = 'Отправляю…';
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await res.json();
+    if (data.success){
+      wire.classList.add('on');
+      show('ok', 'Жалоба отправлена. Админ её увидит.');
+      form.reset();
+      try { localStorage.setItem('lastReport', String(Date.now())); } catch (_) {}
+    } else {
+      show('err', 'Не получилось отправить: ' + (data.message || 'ошибка сервера') + '. Попробуй ещё раз.');
+    }
+  } catch (_) {
+    show('err', 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Отправить жалобу';
+  }
+});
+</script>
+</body>
+</html>
